@@ -1,17 +1,24 @@
 // scrape the fish database for metadata on our fish species
 const axios = require("axios");
-const cheerio = require("cheerio");
+const { parse } = require("node-html-parser");
 const fs = require("fs");
 
 const URI_SPECIES_URL = "https://web.uri.edu/fishtrawl/species/";
 const FISHBASE_URL = "https://www.fishbase.us";
 
+// equivalent of cheerio's $(selector).text()
+const text = (root, selector) =>
+  root
+    .querySelectorAll(selector)
+    .map((el) => el.text)
+    .join("");
+
 const getFishData = (name, href) => {
   axios
     .get(href)
     .then((r) => {
-      const $fish = cheerio.load(r.data);
-      const sciName = $fish("#ss-sciname").text().split("(", 1)[0].trim();
+      const $fish = parse(r.data);
+      const sciName = text($fish, "#ss-sciname").split("(", 1)[0].trim();
 
       // try again if this one failed
       if (sciName === "") {
@@ -21,12 +28,14 @@ const getFishData = (name, href) => {
       }
 
       let photoUrl = FISHBASE_URL;
-      if ($fish("#ss-photo img").attr("src")) {
-        photoUrl += $fish("#ss-photo img").attr("src");
+      if ($fish.querySelector("#ss-photo img")?.getAttribute("src")) {
+        photoUrl += $fish.querySelector("#ss-photo img").getAttribute("src");
       } else {
-        photoUrl += $fish("#ss-photo-full img").attr("src");
+        photoUrl += $fish
+          .querySelector("#ss-photo-full img")
+          ?.getAttribute("src");
       }
-      const sections = $fish("#ss-main > h1,form");
+      const sections = $fish.querySelectorAll("#ss-main > h1,form");
       const sectionData = {
         Classification: "",
         Environment: "",
@@ -36,11 +45,10 @@ const getFishData = (name, href) => {
         "Life cycle": "",
         IUCN: "",
       };
-      $fish(sections).each((i, section) => {
-        const header = $fish(section).text().trim();
-        const text = $fish(section)
-          .next("div.smallSpace")
-          .text()
+      sections.forEach((section) => {
+        const header = section.text.trim();
+        const next = section.nextElementSibling;
+        const text = (next?.matches("div.smallSpace") ? next.text : "")
           .trim()
           .replaceAll(/\(Ref[s]?\. [0-9, ]+\)/g, "")
           .replaceAll(/\t+/g, "");
@@ -77,11 +85,10 @@ const getFishData = (name, href) => {
       });
 
       // IUCN status is too weird - handling as a one off
-      sectionData["IUCN"] = $fish(
+      sectionData["IUCN"] = text(
+        $fish,
         "div.sleft.sonehalf > div.smallSpace > span > span > a"
-      )
-        .text()
-        .trim();
+      ).trim();
 
       const data = { href, name, sciName, photoUrl, sectionData };
       const dataStr = JSON.stringify(data).replaceAll(/\s+/g, " ");
@@ -94,16 +101,16 @@ const getFishData = (name, href) => {
 axios
   .get(URI_SPECIES_URL)
   .then((res) => {
-    const $ = cheerio.load(res.data);
-    const tableRows = $("table.aligncenter tr");
-    $(tableRows).each((i, row) => {
-      if ($(row).find("td").length === 2) {
-        const name = $(row).find("td").first().text().trim();
-        if ($(row).find("a").length > 0) {
-          const href = $(row).find("a").attr("href");
+    const $ = parse(res.data);
+    const tableRows = $.querySelectorAll("table.aligncenter tr");
+    tableRows.forEach((row) => {
+      if (row.querySelectorAll("td").length === 2) {
+        const name = row.querySelector("td").text.trim();
+        if (row.querySelector("a")) {
+          const href = row.querySelector("a").getAttribute("href");
           getFishData(name, href);
         } else if (name && name !== "COMMON NAME") {
-          const data = { name, sciName: $(row).find("td").last().text() };
+          const data = { name, sciName: row.querySelectorAll("td")[1].text };
           fs.writeFileSync(`data/fish/${name}.json`, JSON.stringify(data));
           console.log(name);
         }
