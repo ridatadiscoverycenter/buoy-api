@@ -1,5 +1,0 @@
-{
-  "require": "module-alias/register",
-  "exit": true,
-  "timeout": 30000
-}

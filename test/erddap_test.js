@@ -1,4 +1,4 @@
-/* eslint-disable no-undef */
+const { describe, it } = require('node:test');
 const chai = require('chai');
 const chaiHttp = require('chai-http');
 const app = require('@/server');
@@ -9,7 +9,7 @@ chai.should();
 
 describe('Buoy', () => {
   describe('GET /erddap/buoy/query', () => {
-    it('should get buoy data', (done) => {
+    it('should get buoy data', (t, done) => {
       chai.request(app)
         .get('/erddap/buoy/query?ids=bid2&variables=WaterTempSurface&start=2010-07-01T12:00:00Z&end=2010-07-02T12:00:00Z')
         .end((err, res) => {
@@ -32,7 +32,7 @@ describe('Buoy', () => {
   });
 
   describe('GET /erddap/buoy/coordinates', () => {
-    it('should get buoy coordinates', (done) => {
+    it('should get buoy coordinates', (t, done) => {
       chai.request(app)
         .get('/erddap/buoy/coordinates')
         .end((err, res) => {
