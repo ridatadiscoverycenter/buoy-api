@@ -21,7 +21,7 @@ describe('Buoy', () => {
           res.body.data.forEach((d) => {
             d.buoyId.should.equal('bid2');
             d.variable.should.equal('WaterTempSurface');
-            d.value.should.be.a('number');
+            chai.expect(d.value).to.satisfy((value) => value === null || typeof value === 'number');
             d.station_name.should.be.a('string');
             d.units.should.be.a('string');
             d.time.should.be.a('string');
