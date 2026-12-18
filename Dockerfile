@@ -14,6 +14,11 @@ RUN npm install
 
 COPY . .
 
+# Stamp package.json with the release version (e.g. v1.5.2 -> 1.5.2). Must come
+# after `COPY . .`, which overwrites package.json. Unset for non-tag builds.
+ARG APP_VERSION=
+RUN if [ -n "$APP_VERSION" ]; then npm pkg set version="${APP_VERSION#v}"; fi
+
 EXPOSE 8088
 
 CMD ["npm", "start"]

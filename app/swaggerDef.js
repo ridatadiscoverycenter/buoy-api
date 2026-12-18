@@ -1,9 +1,13 @@
+// Single source of truth for the version shown in the Swagger UI badge and the
+// `npm start` banner. CI sets it from the git tag at image build time.
+const { version } = require("../package.json");
+
 module.exports = {
   definition: {
     info: {
       // API informations (required)
       title: "ERDDAP Proxy API", // Title (required)
-      version: "0.0.1", // Version (required)
+      version, // Version (required)
       description:
         "Proxy API to process and serve ERDDAP, buoy telemetry, and BreathePVD data", // Description (optional)
     },
